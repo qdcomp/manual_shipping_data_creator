@@ -4,6 +4,32 @@ import csv
 import re
 from datetime import datetime, timedelta
 
+# --- ページ設定は一番最初に書く必要があります ---
+st.set_page_config(page_title="3PL出荷データ変換ツール", layout="wide")
+
+# ==========================================
+# ★追加：パスワード保護（ログイン画面）
+# ==========================================
+if "authenticated" not in st.session_state:
+    st.session_state["authenticated"] = False
+
+if not st.session_state["authenticated"]:
+    st.title("🔒 3PL出荷データ変換ツール")
+    st.info("システムを利用するにはパスワードを入力してください。")
+    
+    # type="password" にすることで入力文字が黒丸(●)で隠れます
+    password = st.text_input("パスワード", type="password")
+    
+    if st.button("ログイン", type="primary"):
+        if password == "RimanJP2026!":
+            st.session_state["authenticated"] = True
+            st.rerun()  # 画面をリロードしてメイン画面へ進む
+        else:
+            st.error("パスワードが間違っています。")
+            
+    # 認証されていない場合はここで処理を完全にストップし、下のプログラムを隠す
+    st.stop()
+
 # ==========================================
 # 1. 都道府県マッピングの生成（キャッシュ）
 # ==========================================
@@ -66,9 +92,8 @@ def convert_pref_code(val):
     return PREF_MAP.get(v, val)
 
 # ==========================================
-# 4. Streamlit UI
+# 4. Streamlit UI (メイン画面)
 # ==========================================
-st.set_page_config(page_title="3PL出荷データ変換ツール", layout="wide")
 st.title("📦 3PL出荷データ 変換ツール")
 
 # --- サイドバー：設定エリア ---
@@ -148,7 +173,7 @@ if uploaded_file:
                 df['COD Amount'] = "0"
                 df['Tax Amount'] = "0"
                 df['Payment Method Type'] = "0"
-                df['Classification 2'] = "A" # ★今回追加：A品フラグ
+                df['Classification 2'] = "A"
                 
                 # D. 商品情報
                 df['Product Number (SKU)'] = selected_sku
@@ -171,7 +196,7 @@ if uploaded_file:
                 df = df[OUTPUT_COLUMNS]
                 
                 st.success("変換完了！プレビューを確認してダウンロードしてください。")
-                st.dataframe(df, width='stretch')
+                st.dataframe(df, width='stretch') # 以前対応した警告対策も維持しています
 
                 # G. CSV出力準備
                 csv_data = df.to_csv(index=False, quoting=csv.QUOTE_ALL, lineterminator='\r\n').encode('utf-8-sig')
